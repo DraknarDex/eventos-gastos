@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Eventos y Gastos</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Eventos y Gastos">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-512.png">
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  #msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:600 16px system-ui,sans-serif}
+  /* aviso para instalar la app (solo aparece si el navegador la deja instalar) */
+  #instalar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:10;max-width:420px;margin:0 auto;display:none;align-items:center;gap:12px;
+    padding:12px;border-radius:16px;background:#1a1208;color:#fff3d6;border:2px solid #b8955a;box-shadow:0 10px 30px rgba(0,0,0,.55);font:600 14px/1.3 system-ui,sans-serif}
+  #instalar.ver{display:flex}
+  #instalar img{width:52px;height:52px;border-radius:12px;flex:none}
+  #instalar div{flex:1;min-width:0}
+  #instalar b{display:block;font-size:15px}
+  #instalar small{font-weight:500;opacity:.85}
+  #instalar .bt{display:flex;flex-direction:column;gap:6px;flex:none}
+  #instalar button{border:0;border-radius:10px;padding:8px 12px;font:700 13px system-ui,sans-serif;cursor:pointer}
+  #instalar .si{background:#e39a12;color:#2a1800} #instalar .no{background:transparent;color:#fff3d6;opacity:.8}
+  #app{position:fixed;inset:0;width:100%;height:100%;border:0;background:transparent}
+</style>
+</head>
+<body>
+<div id="msg">Cargando…</div>
+<iframe id="app" title="Eventos y Gastos" allow="clipboard-write; fullscreen" referrerpolicy="no-referrer-when-downgrade"
+  src="https://script.google.com/macros/s/AKfycbwMG0jKdv8hK_6PmvnIYyG6SdHlrwZ2ytV4TqaNHbZvVu4MlL3HnkOna5B3w3J9J-UVhw/exec"></iframe>
+<div id="instalar" role="dialog" aria-label="Instalar la app">
+  <img src="icon-192.png" alt="">
+  <div><b>Instala Eventos y Gastos</b><small>Ábrela como una app desde tu pantalla de inicio.</small></div>
+  <div class="bt"><button class="si" id="instSi" type="button">Instalar</button><button class="no" id="instNo" type="button">Ahora no</button></div>
+</div>
+<script>
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+  /* Aviso de instalación: espera unos segundos, no sale si ya está instalada y, tras "Ahora no", vuelve a salir a los 7 días. */
+  (function () {
+    const CLAVE = 'avisoInstalar', DIAS = 7, ESPERA = 4000;
+    const caja = document.getElementById('instalar');
+    let ev = null, listo = false;
+    const leer = () => { try { return Number(localStorage.getItem(CLAVE) || 0); } catch (e) { return 0; } };
+    const guardar = v => { try { localStorage.setItem(CLAVE, String(v)); } catch (e) {} };
+    const instalada = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+    const ocultar = () => caja.classList.remove('ver');
+    const mostrar = () => {
+      const t = leer();
+      if (!ev || !listo || instalada() || t === -1 || (t > 0 && Date.now() - t < DIAS * 86400000)) return;
+      caja.classList.add('ver');
+    };
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; mostrar(); });
+    window.addEventListener('appinstalled', () => { guardar(-1); ocultar(); });
+    setTimeout(() => { listo = true; mostrar(); }, ESPERA);
+    document.getElementById('instNo').onclick = () => { guardar(Date.now()); ocultar(); };
+    document.getElementById('instSi').onclick = async () => {
+      ocultar();
+      if (!ev) return;
+      ev.prompt();
+      const r = await ev.userChoice.catch(() => null);
+      ev = null;
+      if (r && r.outcome === 'accepted') guardar(-1); else guardar(Date.now());
+    };
+  })();
+</script>
+</body>
+</html>
